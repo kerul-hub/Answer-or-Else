@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lompat Batu Janjang — Aritmetik & Geometri</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 65%, #3b0764 100%);
+    color: #f8fafc;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-x: hidden;
+  }
+  .game-shell {
+    width: 100%;
+    max-width: 820px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 2px solid #334155;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .title { font-size: 1.25rem; font-weight: 800; color: #38bdf8; }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .badge {
+    background: #1e293b;
+    border: 1px solid #475569;
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+  .badge.combo { border-color: #f59e0b; color: #fde68a; }
+  .badge.boss { border-color: #ef4444; color: #fecaca; background: #450a0a; }
+  .timer-wrap {
+    width: 100%;
+    height: 10px;
+    background: #334155;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .timer-bar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+    transition: width 0.08s linear;
+  }
+  .arena {
+    position: relative;
+    background: linear-gradient(180deg, #0b1120 0%, #172554 70%, #4c0519 100%);
+    border: 2px solid #334155;
+    border-radius: 14px;
+    padding: 18px 14px 22px;
+    min-height: 290px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .seq-banner {
+    text-align: center;
+    background: rgba(30, 41, 59, 0.92);
+    border: 1px solid #475569;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .seq-type {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .type-ap { background: #0369a1; color: #e0f2fe; }
+  .type-gp { background: #7e22ce; color: #f3e8ff; }
+  .type-boss { background: #b91c1c; color: #fee2e2; }
+  .seq-values {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .seq-hint {
+    font-size: 0.85rem;
+    color: #cbd5e1;
+    margin-top: 4px;
+  }
+  .track {
+    position: relative;
+    height: 82px;
+    margin: 6px 0 14px;
+    border-bottom: 3px dashed rgba(148, 163, 184, 0.35);
+    display: flex;
+    align-items: flex-end;
+  }
+  .monster, .player {
+    position: absolute;
+    bottom: 6px;
+    font-size: 2.3rem;
+    transition: left 0.28s cubic-bezier(.22,1.2,.36,1), transform 0.22s ease;
+    user-select: none;
+  }
+  .player.jump {
+    transform: translateY(-34px) scale(1.12);
+  }
+  .player.fall {
+    transform: translateY(48px) rotate(28deg);
+    opacity: 0.35;
+  }
+  .monster-label {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #fda4af;
+    white-space: nowrap;
+  }
+  .stones {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .stone-btn {
+    background: linear-gradient(180deg, #64748b 0%, #334155 100%);
+    border: 2px solid #94a3b8;
+    border-bottom: 6px solid #1e293b;
+    color: #ffffff;
+    font-size: 1.3rem;
+    font-weight: 800;
+    padding: 18px 10px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .stone-btn:hover:not(:disabled) {
+    transform: translateY(-4px);
+    border-color: #38bdf8;
+    background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+  }
+  .stone-btn.correct {
+    background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+    border-color: #86efac;
+  }
+  .stone-btn.wrong {
+    background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+    border-color: #fca5a5;
+  }
+  .stone-btn:disabled { cursor: default; }
+  .feedback {
+    text-align: center;
+    min-height: 24px;
+    margin-top: 10px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #e2e8f0;
+  }
+  .overlay {
+    text-align: center;
+    padding: 18px 8px;
+  }
+  .overlay h2 { font-size: 1.5rem; margin-bottom: 8px; color: #38bdf8; }
+  .overlay p { color: #cbd5e1; font-size: 0.95rem; margin-bottom: 16px; line-height: 1.5; }
+  .level-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .lvl-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 2px solid #475569;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lvl-btn.active {
+    border-color: #38bdf8;
+    background: #0c4a6e;
+    color: #ffffff;
+  }
+  .start-btn {
+    background: linear-gradient(90deg, #0284c7, #7c3aed);
+    color: #ffffff;
+    border: none;
+    padding: 13px 28px;
+    border-radius: 12px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .start-btn:hover { opacity: 0.92; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="game-shell">
+  <div class="header">
+    <div class="title">Lompat Batu Janjang</div>
+    <div class="hud">
+      <div class="badge" id="scoreBadge">Skor: 0</div>
+      <div class="badge combo" id="comboBadge">Kombo: 0x</div>
+      <div class="badge" id="stageBadge">Lompatan: 1</div>
+      <div class="badge" id="livesBadge">Nyawa: 3</div>
+    </div>
+  </div>
+
+  <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
+
+  <div class="arena">
+    <div id="startScreen" class="overlay">
+      <h2>Lari dari Raksasa Gaung!</h2>
+      <p>Pilih batu terapung yang melengkapkan pola <strong>Janjang Aritmetik</strong> atau <strong>Janjang Geometri</strong> sebelum masa tamat. Setiap 5 lompatan, <strong>Raksasa Bos</strong> akan muncul dengan soalan lebih mencabar!</p>
+      <div class="level-group" id="levelButtons">
+        <button class="lvl-btn active" data-level="int">Nombor Bulat</button>
+        <button class="lvl-btn" data-level="neg">Nombor Negatif</button>
+        <button class="lvl-btn" data-level="frac">Pecahan</button>
+      </div>
+      <button class="start-btn" id="startBtn">Mula Lompat</button>
+    </div>
+
+    <div id="playScreen" class="hidden">
+      <div class="seq-banner">
+        <span class="seq-type type-ap" id="seqType">Janjang Aritmetik</span>
+        <div class="seq-values" id="seqValues">2, 5, 8, 11, ?</div>
+        <div class="seq-hint" id="seqHint">Cari sebutan seterusnya</div>
+      </div>
+
+      <div class="track">
+        <div class="monster" id="monster" style="left: 6%;">
+          <span class="monster-label" id="monsterLabel">Raksasa</span>
+          👹
+        </div>
+        <div class="player" id="player" style="left: 42%;">🏃</div>
+      </div>
+
+      <div class="stones" id="stones"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div id="endScreen" class="overlay hidden">
+      <h2 id="endTitle">Tamat Permainan</h2>
+      <p id="endSummary"></p>
+      <button class="start-btn" id="restartBtn">Main Semula</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var state = {
+    level: "int",
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    lives: 3,
+    step: 1,
+    monsterPos: 6,
+    playerPos: 42,
+    timeLimit: 9000,
+    timeLeft: 9000,
+    timerId: null,
+    locked: false,
+    currentAnswer: null,
+    currentExplain: ""
+  };
+
+  var startScreen = document.getElementById("startScreen");
+  var playScreen = document.getElementById("playScreen");
+  var endScreen = document.getElementById("endScreen");
+  var scoreBadge = document.getElementById("scoreBadge");
+  var comboBadge = document.getElementById("comboBadge");
+  var stageBadge = document.getElementById("stageBadge");
+  var livesBadge = document.getElementById("livesBadge");
+  var timerBar = document.getElementById("timerBar");
+  var seqType = document.getElementById("seqType");
+  var seqValues = document.getElementById("seqValues");
+  var seqHint = document.getElementById("seqHint");
+  var monsterEl = document.getElementById("monster");
+  var monsterLabel = document.getElementById("monsterLabel");
+  var playerEl = document.getElementById("player");
+  var stonesEl = document.getElementById("stones");
+  var feedbackEl = document.getElementById("feedback");
+
+  document.querySelectorAll(".lvl-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".lvl-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      state.level = btn.getAttribute("data-level");
+    });
+  });
+
+  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("restartBtn").addEventListener("click", startGame);
+
+  function gcd(a, b) {
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b !== 0) {
+      var t = b;
+      b = a % b;
+      a = t;
+    }
+    return a || 1;
+  }
+
+  function formatFrac(num, den) {
+    if (den < 0) { num = -num; den = -den; }
+    var g = gcd(num, den);
+    num = num / g;
+    den = den / g;
+    if (den === 1) return String(num);
+    return num + "/" + den;
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function shuffle(arr) {
+    var out = arr.slice();
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    return out;
+  }
+
+  function generateQuestion() {
+    var isBoss = state.step % 5 === 0;
+    var kind = Math.random() < 0.5 ? "AP" : "GP";
+    var terms = [];
+    var answerText = "";
+    var distractors = [];
+    var explain = "";
+
+    if (state.level === "frac") {
+      if (kind === "AP") {
+        var den = pick([2, 3, 4, 5]);
+        var aNum = pick([1, 2, 3, 5]);
+        var dNum = pick([1, 2, 3]);
+        for (var i = 0; i < 4; i++) {
+          terms.push(formatFrac(aNum + i * dNum, den));
+        }
+        var targetNum = aNum + (isBoss ? 5 : 4) * dNum;
+        if (isBoss) terms.push(formatFrac(aNum + 4 * dNum, den));
+        answerText = formatFrac(targetNum, den);
+        distractors = [
+          formatFrac(targetNum + dNum, den),
+          formatFrac(targetNum - 1, den)
+        ];
+        explain = "Beza sepunya d = " + formatFrac(dNum, den);
+      } else {
+        var rDen = pick([2, 3]);
+        var startNum = pick([1, 2, 3, 4]);
+        var count = isBoss ? 4 : 3;
+        for (var j = 0; j <= count; j++) {
+          var n = startNum;
+          var d = Math.pow(rDen, j);
+          if (j < count) terms.push(formatFrac(n, d));
+          else answerText = formatFrac(n, d);
+        }
+        distractors = [
+          formatFrac(startNum, Math.pow(rDen, count - 1) * (rDen + 1)),
+          formatFrac(startNum, Math.pow(rDen, count + 1))
+        ];
+        explain = "Nisbah sepunya r = 1/" + rDen;
+      }
+    } else if (state.level === "neg") {
+      if (kind === "AP") {
+        var a = pick([-12, -9, -6, -4, 3, 7]);
+        var diff = pick([-5, -4, -3, 4, 6]);
+        var len = isBoss ? 5 : 4;
+        for (var k = 0; k < len; k++) terms.push(String(a + k * diff));
+        var ans = a + len * diff;
+        answerText = String(ans);
+        distractors = [String(ans + diff), String(ans - diff)];
+        explain = "Beza sepunya d = " + diff;
+      } else {
+        var gStart = pick([-3, -2, 2, 3]);
+        var ratio = pick([-2, -3]);
+        var gLen = isBoss ? 4 : 3;
+        for (var m = 0; m < gLen; m++) terms.push(String(gStart * Math.pow(ratio, m)));
+        var gAns = gStart * Math.pow(ratio, gLen);
+        answerText = String(gAns);
+        distractors = [String(-gAns), String(gStart * Math.pow(ratio, gLen - 1) + ratio)];
+        explain = "Nisbah sepunya r = " + ratio;
+      }
+    } else {
+      if (kind === "AP") {
+        var a0 = pick([2, 3, 5, 7, 10]);
+        var d0 = pick([3, 4, 5, 6, 7]);
+        var l0 = isBoss ? 5 : 4;
+        for (var p = 0; p < l0; p++) terms.push(String(a0 + p * d0));
+        var ans0 = a0 + l0 * d0;
+        answerText = String(ans0);
+        distractors = [String(ans0 + d0), String(ans0 - d0 + 1)];
+        explain = "Beza sepunya d = +" + d0;
+      } else {
+        var g0 = pick([2, 3, 4]);
+        var r0 = pick([2, 3]);
+        var gl0 = isBoss ? 4 : 3;
+        for (var q = 0; q < gl0; q++) terms.push(String(g0 * Math.pow(r0, q)));
+        var gAns0 = g0 * Math.pow(r0, gl0);
+        answerText = String(gAns0);
+        distractors = [String(gAns0 - r0), String(g0 * Math.pow(r0, gl0 - 1) * (r0 + 1))];
+        explain = "Nisbah sepunya r = ×" + r0;
+      }
+    }
+
+    var uniqueOptions = [answerText];
+    distractors.forEach(function (d) {
+      if (uniqueOptions.indexOf(d) === -1) uniqueOptions.push(d);
+    });
+    while (uniqueOptions.length < 3) {
+      uniqueOptions.push(String(uniqueOptions.length + 11));
+    }
+
+    return {
+      isBoss: isBoss,
+      kind: kind,
+      terms: terms,
+      answer: answerText,
+      options: shuffle(uniqueOptions),
+      explain: explain
+    };
+  }
+
+  function updateHud() {
+    scoreBadge.textContent = "Skor: " + state.score;
+    comboBadge.textContent = "Kombo: " + state.combo + "x";
+    stageBadge.textContent = state.step % 5 === 0 ? "BOS: " + state.step : "Lompatan: " + state.step;
+    stageBadge.className = state.step % 5 === 0 ? "badge boss" : "badge";
+    livesBadge.textContent = "Nyawa: " + state.lives;
+    monsterEl.style.left = state.monsterPos + "%";
+    playerEl.style.left = state.playerPos + "%";
+  }
+
+  function startTimer() {
+    clearInterval(state.timerId);
+    var base = state.step % 5 === 0 ? 7500 : 9500;
+    var speedBonus = Math.min(state.combo * 350, 2800);
+    state.timeLimit = Math.max(4200, base - speedBonus);
+    state.timeLeft = state.timeLimit;
+    timerBar.style.width = "100%";
+
+    state.timerId = setInterval(function () {
+      state.timeLeft -= 80;
+      var pct = Math.max(0, (state.timeLeft / state.timeLimit) * 100);
+      timerBar.style.width = pct + "%";
+      if (state.timeLeft <= 0) {
+        clearInterval(state.timerId);
+        handleAnswer(null, null, true);
+      }
+    }, 80);
+  }
+
+  function renderQuestion() {
+    state.locked = false;
+    feedbackEl.textContent = "";
+    playerEl.className = "player";
+
+    var q = generateQuestion();
+    state.currentAnswer = q.answer;
+    state.currentExplain = q.explain;
+
+    if (q.isBoss) {
+      seqType.textContent = "Pusingan Bos • " + (q.kind === "AP" ? "Janjang Aritmetik" : "Janjang Geometri");
+      seqType.className = "seq-type type-boss";
+      monsterLabel.textContent = "BOS GAUNG";
+    } else if (q.kind === "AP") {
+      seqType.textContent = "Janjang Aritmetik";
+      seqType.className = "seq-type type-ap";
+      monsterLabel.textContent = "Raksasa";
+    } else {
+      seqType.textContent = "Janjang Geometri";
+      seqType.className = "seq-type type-gp";
+      monsterLabel.textContent = "Raksasa";
+    }
+
+    seqValues.textContent = q.terms.join(", ") + ", ?";
+    seqHint.textContent = q.isBoss ? "Lompatan bos! Jawab cepat untuk tolak raksasa jauh ke belakang." : "Pilih batu berangka yang tepat sebelum masa tamat.";
+
+    stonesEl.innerHTML = "";
+    q.options.forEach(function (opt) {
+      var btn = document.createElement("button");
+      btn.className = "stone-btn";
+      btn.textContent = opt;
+      btn.addEventListener("click", function () {
+        handleAnswer(opt, btn, false);
+      });
+      stonesEl.appendChild(btn);
+    });
+
+    updateHud();
+    startTimer();
+  }
+
+  function handleAnswer(chosen, btnEl, timedOut) {
+    if (state.locked) return;
+    state.locked = true;
+    clearInterval(state.timerId);
+
+    var allBtns = stonesEl.querySelectorAll(".stone-btn");
+    allBtns.forEach(function (b) {
+      b.disabled = true;
+      if (b.textContent === state.currentAnswer) b.classList.add("correct");
+    });
+
+    if (!timedOut && chosen === state.currentAnswer) {
+      state.combo += 1;
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      var isBoss = state.step % 5 === 0;
+      var gained = (isBoss ? 25 : 10) + state.combo * 3;
+      state.score += gained;
+      state.monsterPos = Math.max(4, state.monsterPos - (isBoss ? 10 : 4));
+      state.playerPos = Math.min(72, state.playerPos + 4);
+      playerEl.classList.add("jump");
+      feedbackEl.textContent = "Tepat! +" + gained + " mata (" + state.currentExplain + ")";
+      state.step += 1;
+    } else {
+      if (btnEl) btnEl.classList.add("wrong");
+      state.combo = 0;
+      state.lives -= 1;
+      state.monsterPos = Math.min(state.playerPos - 6, state.monsterPos + 14);
+      playerEl.classList.add("fall");
+      feedbackEl.textContent = (timedOut ? "Masa tamat! " : "Tersilap batu! ") + "Jawapan: " + state.currentAnswer + " (" + state.currentExplain + ")";
+    }
+
+    updateHud();
+
+    setTimeout(function () {
+      if (state.lives <= 0) {
+        endGame();
+      } else {
+        renderQuestion();
+      }
+    }, 1050);
+  }
+
+  function startGame() {
+    state.score = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.lives = 3;
+    state.step = 1;
+    state.monsterPos = 6;
+    state.playerPos = 42;
+    startScreen.classList.add("hidden");
+    endScreen.classList.add("hidden");
+    playScreen.classList.remove("hidden");
+    renderQuestion();
+  }
+
+  function endGame() {
+    clearInterval(state.timerId);
+    playScreen.classList.add("hidden");
+    endScreen.classList.remove("hidden");
+    document.getElementById("endTitle").textContent = "Raksasa Berjaya Mengejar!";
+    document.getElementById("endSummary").textContent =
+      "Skor akhir: " + state.score + " mata | Kombo tertinggi: " + state.maxCombo + "x | Lompatan dicapai: " + state.step;
+  }
+})();
+</script>
+</body>
+</html>
